@@ -31,7 +31,5 @@
         #endregion
 
         private NumericUpDown numericUpDown1;
-        private Label label1;
-        private NumericUpDown numericUpDown2;
     }
 }

@@ -12,7 +12,7 @@ namespace rule34Winforms
         private Button LeafLeft;
         private Button LeafRight;
 
-        
+
         private string rule34Url;
 
         private posts posts;
@@ -21,7 +21,8 @@ namespace rule34Winforms
 
         private postsPost SelectPost;
 
-        private int limit = 1000;
+        private int Getlimit = 1000;
+        private int limit = 999;
 
         public Form1()
         {
@@ -71,7 +72,7 @@ namespace rule34Winforms
                 using (HttpClient client = new HttpClient())
                 {
                     // Скачиваем XML по ссылке + теги
-                    string xmlContent = await client.GetStringAsync(rule34Url + $"&tags={tags}");
+                    string xmlContent = await client.GetStringAsync(rule34Url + $"&tags={tags}&limit={Getlimit}");
 
                     //MessageBox.Show(xmlContent.Substring(0, Math.Min(xmlContent.Length, 2000)));
                     //MessageBox.Show(xmlContent);
@@ -108,14 +109,20 @@ namespace rule34Winforms
                 SearchBut.Enabled = true;
                 return;
             }
+            limit = posts.count - 1;
 
             numericUpDown1.Maximum = limit;// posts.count-1;
 
+
             await UpdatePicture();
+
+            LeafLeft.Enabled = true;
+            LeafRight.Enabled = true;
 
             pictureBox1.Visible = true;
             LeafLeft.Visible = true;
             LeafRight.Visible = true;
+            numericUpDown1.Visible = true;
         }
 
         private async Task UpdatePicture()
@@ -170,11 +177,8 @@ namespace rule34Winforms
             LeafLeft = new Button();
             LeafRight = new Button();
             numericUpDown1 = new NumericUpDown();
-            this.label1 = new Label();
-            this.numericUpDown2 = new NumericUpDown();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numericUpDown1).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)this.numericUpDown2).BeginInit();
             SuspendLayout();
             // 
             // SearchQ
@@ -197,7 +201,7 @@ namespace rule34Winforms
             // 
             // pictureBox1
             // 
-            pictureBox1.Location = new Point(93, 87);
+            pictureBox1.Location = new Point(102, 41);
             pictureBox1.Name = "pictureBox1";
             pictureBox1.Size = new Size(614, 397);
             pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
@@ -207,7 +211,7 @@ namespace rule34Winforms
             // 
             // LeafLeft
             // 
-            LeafLeft.Location = new Point(21, 251);
+            LeafLeft.Location = new Point(21, 209);
             LeafLeft.Name = "LeafLeft";
             LeafLeft.Size = new Size(75, 62);
             LeafLeft.TabIndex = 3;
@@ -218,7 +222,7 @@ namespace rule34Winforms
             // 
             // LeafRight
             // 
-            LeafRight.Location = new Point(713, 251);
+            LeafRight.Location = new Point(722, 209);
             LeafRight.Name = "LeafRight";
             LeafRight.Size = new Size(75, 62);
             LeafRight.TabIndex = 4;
@@ -229,36 +233,18 @@ namespace rule34Winforms
             // 
             // numericUpDown1
             // 
-            numericUpDown1.Location = new Point(713, 87);
+            numericUpDown1.Location = new Point(21, 41);
             numericUpDown1.Name = "numericUpDown1";
             numericUpDown1.Size = new Size(75, 23);
             numericUpDown1.TabIndex = 5;
+            numericUpDown1.Visible = false;
             numericUpDown1.ValueChanged += numericUpDown1_ValueChanged;
-            // 
-            // label1
-            // 
-            this.label1.AutoSize = true;
-            this.label1.Location = new Point(803, 15);
-            this.label1.Name = "label1";
-            this.label1.Size = new Size(49, 15);
-            this.label1.TabIndex = 6;
-            this.label1.Text = "Лимит: ";
-            // 
-            // numericUpDown2
-            // 
-            this.numericUpDown2.Location = new Point(858, 12);
-            this.numericUpDown2.Name = "numericUpDown2";
-            this.numericUpDown2.Size = new Size(64, 23);
-            this.numericUpDown2.TabIndex = 7;
-            this.numericUpDown1.Value = limit;
             // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1292, 675);
-            Controls.Add(this.numericUpDown2);
-            Controls.Add(this.label1);
+            ClientSize = new Size(1292, 502);
             Controls.Add(numericUpDown1);
             Controls.Add(LeafRight);
             Controls.Add(LeafLeft);
@@ -269,7 +255,6 @@ namespace rule34Winforms
             Text = "Form1";
             ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
             ((System.ComponentModel.ISupportInitialize)numericUpDown1).EndInit();
-            ((System.ComponentModel.ISupportInitialize)this.numericUpDown2).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
