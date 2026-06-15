@@ -2,6 +2,9 @@ using System.IO;
 using System.Xml.Serialization;
 using System.Windows.Forms;
 
+
+
+// в будущем переписать на json 
 namespace rule34Winforms
 {
     public partial class Form1 : Form
@@ -17,6 +20,8 @@ namespace rule34Winforms
 
         private posts posts;
         private int selectPostId = 0;
+        private int currentPage = 0;
+        private string currentTags = "";
         //private int maxPostid = posts.count;
 
         private postsPost SelectPost;
@@ -65,14 +70,14 @@ namespace rule34Winforms
             }
         }
 
-        private async Task<posts> ParsePosts(string tags)
+        private async Task<posts> ParsePosts()
         {
             try
             {
                 using (HttpClient client = new HttpClient())
                 {
                     // Скачиваем XML по ссылке + теги
-                    string xmlContent = await client.GetStringAsync(rule34Url + $"&tags={tags}&limit={Getlimit}");
+                    string xmlContent = await client.GetStringAsync(rule34Url + $"&tags={currentTags}&limit={Getlimit}&pid={currentPage}");
 
                     //MessageBox.Show(xmlContent.Substring(0, Math.Min(xmlContent.Length, 2000)));
                     //MessageBox.Show(xmlContent);
@@ -99,8 +104,8 @@ namespace rule34Winforms
                 SearchBut.Enabled = true;
                 return;
             }
-
-            posts = await ParsePosts(SearchQ.Text);
+            currentTags = SearchQ.Text;
+            posts = await ParsePosts();
             SearchBut.Enabled = true;
 
             if (posts is null || posts.count == 0)
@@ -127,8 +132,20 @@ namespace rule34Winforms
 
         private async Task UpdatePicture()
         {
-            numericUpDown1.Value = selectPostId;
-            SelectPost = posts.post[selectPostId];
+            int page = selectPostId % 1000;
+            if (currentPage == page)
+            { 
+                numericUpDown1.Value = selectPostId;
+                SelectPost = posts.post[selectPostId];
+            }
+            else
+            {
+                currentPage = page;
+                await ParsePosts();
+                numericUpDown1.Value = selectPostId;
+                SelectPost = posts.post[selectPostId % (page * 1000)];
+            }
+
             pictureBox1.LoadAsync(SelectPost.sample_url);
 
         }
