@@ -32,10 +32,10 @@
 
         private NumericUpDown numericUpDown1;
         private Label label1;
-        private GroupBox groupBox1;
-        private Label label7;
-        private Label label6;
-        private Label label5;
+        private GroupBox PictureInfo;
+        private Label TagsValue;
+        private Label created_atValue;
+        private Label ScoreValue;
         private Label created_at;
         private Label tags;
         private Label score;

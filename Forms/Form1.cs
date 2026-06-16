@@ -130,6 +130,7 @@ namespace rule34Winforms
             LeafRight.Visible = true;
             numericUpDown1.Visible = true;
             label1.Visible = true;
+            PictureInfo.Visible = true;
         }
 
         private async Task Update()
@@ -170,6 +171,10 @@ namespace rule34Winforms
                 //Console.WriteLine($"SelectPost.id={SelectPost?.id}, SelectPost.sample_url={SelectPost?.sample_url}");
                 label1.Text = $"{selectPostId}/{posts.count}";
                 pictureBox1.LoadAsync(SelectPost.sample_url);
+
+                ScoreValue.Text = SelectPost.score.ToString();
+                created_atValue.Text = SelectPost.created_at;
+                TagsValue.Text = SelectPost.tags;
             }
             catch (Exception ex)
             {
@@ -257,16 +262,16 @@ namespace rule34Winforms
             numericUpDown1 = new NumericUpDown();
             button1 = new Button();
             label1 = new Label();
-            groupBox1 = new GroupBox();
-            this.score = new Label();
-            this.tags = new Label();
-            this.created_at = new Label();
-            this.label5 = new Label();
-            this.label6 = new Label();
-            this.label7 = new Label();
+            PictureInfo = new GroupBox();
+            TagsValue = new Label();
+            created_atValue = new Label();
+            ScoreValue = new Label();
+            created_at = new Label();
+            tags = new Label();
+            score = new Label();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numericUpDown1).BeginInit();
-            groupBox1.SuspendLayout();
+            PictureInfo.SuspendLayout();
             SuspendLayout();
             // 
             // SearchQ
@@ -330,7 +335,7 @@ namespace rule34Winforms
             // 
             // button1
             // 
-            button1.Location = new Point(1180, 464);
+            button1.Location = new Point(559, 463);
             button1.Name = "button1";
             button1.Size = new Size(100, 23);
             button1.TabIndex = 6;
@@ -348,79 +353,78 @@ namespace rule34Winforms
             label1.TabIndex = 7;
             label1.Visible = false;
             // 
-            // groupBox1
+            // PictureInfo
             // 
-            groupBox1.Controls.Add(this.label7);
-            groupBox1.Controls.Add(this.label6);
-            groupBox1.Controls.Add(this.label5);
-            groupBox1.Controls.Add(this.created_at);
-            groupBox1.Controls.Add(this.tags);
-            groupBox1.Controls.Add(this.score);
-            groupBox1.Location = new Point(21, 41);
-            groupBox1.Name = "groupBox1";
-            groupBox1.Size = new Size(325, 446);
-            groupBox1.TabIndex = 8;
-            groupBox1.TabStop = false;
-            groupBox1.Text = "Информации о картинке";
-            groupBox1.Visible = false;
+            PictureInfo.Controls.Add(TagsValue);
+            PictureInfo.Controls.Add(created_atValue);
+            PictureInfo.Controls.Add(ScoreValue);
+            PictureInfo.Controls.Add(created_at);
+            PictureInfo.Controls.Add(tags);
+            PictureInfo.Controls.Add(score);
+            PictureInfo.Location = new Point(21, 41);
+            PictureInfo.Name = "PictureInfo";
+            PictureInfo.Size = new Size(325, 446);
+            PictureInfo.TabIndex = 8;
+            PictureInfo.TabStop = false;
+            PictureInfo.Text = "Информации о картинке";
+            PictureInfo.Visible = false;
             // 
-            // score
+            // TagsValue
             // 
-            this.score.AutoSize = true;
-            this.score.Location = new Point(6, 19);
-            this.score.Name = "score";
-            this.score.Size = new Size(56, 15);
-            this.score.TabIndex = 0;
-            this.score.Text = "Отметка:";
+            TagsValue.Location = new Point(68, 85);
+            TagsValue.Name = "TagsValue";
+            TagsValue.Size = new Size(251, 352);
+            TagsValue.TabIndex = 5;
             // 
-            // tags
+            // created_atValue
             // 
-            this.tags.AutoSize = true;
-            this.tags.Location = new Point(6, 85);
-            this.tags.Name = "tags";
-            this.tags.Size = new Size(34, 15);
-            this.tags.TabIndex = 1;
-            this.tags.Text = "Тэги:";
+            created_atValue.AutoSize = true;
+            created_atValue.Location = new Point(68, 52);
+            created_atValue.Name = "created_atValue";
+            created_atValue.Size = new Size(0, 15);
+            created_atValue.TabIndex = 4;
+            // 
+            // ScoreValue
+            // 
+            ScoreValue.AutoSize = true;
+            ScoreValue.Location = new Point(68, 19);
+            ScoreValue.Name = "ScoreValue";
+            ScoreValue.Size = new Size(0, 15);
+            ScoreValue.TabIndex = 3;
             // 
             // created_at
             // 
-            this.created_at.AutoSize = true;
-            this.created_at.Location = new Point(6, 52);
-            this.created_at.Name = "created_at";
-            this.created_at.Size = new Size(55, 15);
-            this.created_at.TabIndex = 2;
-            this.created_at.Text = "Создана:";
+            created_at.AutoSize = true;
+            created_at.Location = new Point(6, 52);
+            created_at.Name = "created_at";
+            created_at.Size = new Size(55, 15);
+            created_at.TabIndex = 2;
+            created_at.Text = "Создана:";
             // 
-            // label5
+            // tags
             // 
-            this.label5.AutoSize = true;
-            this.label5.Location = new Point(68, 19);
-            this.label5.Name = "label5";
-            this.label5.Size = new Size(0, 15);
-            this.label5.TabIndex = 3;
+            tags.AutoSize = true;
+            tags.Location = new Point(6, 85);
+            tags.Name = "tags";
+            tags.Size = new Size(34, 15);
+            tags.TabIndex = 1;
+            tags.Text = "Тэги:";
             // 
-            // label6
+            // score
             // 
-            this.label6.AutoSize = true;
-            this.label6.Location = new Point(68, 52);
-            this.label6.Name = "label6";
-            this.label6.Size = new Size(0, 15);
-            this.label6.TabIndex = 4;
-            // 
-            // label7
-            // 
-            this.label7.AutoSize = true;
-            this.label7.Location = new Point(68, 85);
-            this.label7.Name = "label7";
-            this.label7.Size = new Size(0, 15);
-            this.label7.TabIndex = 5;
+            score.AutoSize = true;
+            score.Location = new Point(6, 19);
+            score.Name = "score";
+            score.Size = new Size(56, 15);
+            score.TabIndex = 0;
+            score.Text = "Отметка:";
             // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1292, 502);
-            Controls.Add(groupBox1);
+            ClientSize = new Size(895, 502);
+            Controls.Add(PictureInfo);
             Controls.Add(label1);
             Controls.Add(numericUpDown1);
             Controls.Add(LeafRight);
@@ -433,8 +437,8 @@ namespace rule34Winforms
             Text = "Form1";
             ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
             ((System.ComponentModel.ISupportInitialize)numericUpDown1).EndInit();
-            groupBox1.ResumeLayout(false);
-            groupBox1.PerformLayout();
+            PictureInfo.ResumeLayout(false);
+            PictureInfo.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
