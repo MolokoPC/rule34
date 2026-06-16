@@ -1,7 +1,7 @@
 using System.IO;
 using System.Xml.Serialization;
 using System.Windows.Forms;
-
+using rule34Winforms.Models;
 
 
 // в будущем переписать на json 
@@ -120,7 +120,7 @@ namespace rule34Winforms
             numericUpDown1.Maximum = limit;// posts.count-1;
 
 
-            await UpdatePicture();
+            await Update();
 
             LeafLeft.Enabled = true;
             LeafRight.Enabled = true;
@@ -129,9 +129,10 @@ namespace rule34Winforms
             LeafLeft.Visible = true;
             LeafRight.Visible = true;
             numericUpDown1.Visible = true;
+            label1.Visible = true;
         }
 
-        private async Task UpdatePicture()
+        private async Task Update()
         {
             try
             {
@@ -167,7 +168,7 @@ namespace rule34Winforms
                 }
 
                 //Console.WriteLine($"SelectPost.id={SelectPost?.id}, SelectPost.sample_url={SelectPost?.sample_url}");
-
+                label1.Text = $"{selectPostId}/{posts.count}";
                 pictureBox1.LoadAsync(SelectPost.sample_url);
             }
             catch (Exception ex)
@@ -188,7 +189,7 @@ namespace rule34Winforms
 
                 LeafRight.Enabled = true;
                 selectPostId -= 1;
-                await UpdatePicture();
+                await Update();
             }
             catch (Exception ex)
             {
@@ -208,7 +209,7 @@ namespace rule34Winforms
 
                 LeafLeft.Enabled = true;
                 selectPostId += 1;
-                await UpdatePicture();
+                await Update();
             }
             catch (Exception ex)
             {
@@ -238,7 +239,7 @@ namespace rule34Winforms
             try
             {
                 selectPostId = Convert.ToInt32(numericUpDown1.Value);
-                await UpdatePicture();
+                await Update();
             }
             catch (Exception ex)
             {
@@ -255,8 +256,17 @@ namespace rule34Winforms
             LeafRight = new Button();
             numericUpDown1 = new NumericUpDown();
             button1 = new Button();
+            label1 = new Label();
+            groupBox1 = new GroupBox();
+            this.score = new Label();
+            this.tags = new Label();
+            this.created_at = new Label();
+            this.label5 = new Label();
+            this.label6 = new Label();
+            this.label7 = new Label();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numericUpDown1).BeginInit();
+            groupBox1.SuspendLayout();
             SuspendLayout();
             // 
             // SearchQ
@@ -264,34 +274,24 @@ namespace rule34Winforms
             SearchQ.Location = new Point(21, 12);
             SearchQ.Name = "SearchQ";
             SearchQ.PlaceholderText = "Введите тэги через пробел";
-            SearchQ.Size = new Size(365, 23);
+            SearchQ.Size = new Size(325, 23);
             SearchQ.TabIndex = 0;
             // 
             // SearchBut
             // 
-            SearchBut.Location = new Point(392, 12);
+            SearchBut.Location = new Point(352, 12);
             SearchBut.Name = "SearchBut";
-            SearchBut.Size = new Size(405, 23);
+            SearchBut.Size = new Size(524, 23);
             SearchBut.TabIndex = 1;
             SearchBut.Text = "Поиск";
             SearchBut.UseVisualStyleBackColor = true;
             SearchBut.Click += SearchBut_Click;
             // 
-            // button1
-            // 
-            button1.Location = new Point(803, 12);
-            button1.Name = "button1";
-            button1.Size = new Size(100, 23);
-            button1.TabIndex = 6;
-            button1.Text = "Debug";
-            button1.UseVisualStyleBackColor = true;
-            button1.Click += button1_Click;
-            // 
             // pictureBox1
             // 
-            pictureBox1.Location = new Point(102, 41);
+            pictureBox1.Location = new Point(352, 41);
             pictureBox1.Name = "pictureBox1";
-            pictureBox1.Size = new Size(614, 397);
+            pictureBox1.Size = new Size(524, 378);
             pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
             pictureBox1.TabIndex = 2;
             pictureBox1.TabStop = false;
@@ -299,9 +299,9 @@ namespace rule34Winforms
             // 
             // LeafLeft
             // 
-            LeafLeft.Location = new Point(21, 209);
+            LeafLeft.Location = new Point(352, 425);
             LeafLeft.Name = "LeafLeft";
-            LeafLeft.Size = new Size(75, 62);
+            LeafLeft.Size = new Size(175, 62);
             LeafLeft.TabIndex = 3;
             LeafLeft.Text = "<";
             LeafLeft.UseVisualStyleBackColor = true;
@@ -310,9 +310,9 @@ namespace rule34Winforms
             // 
             // LeafRight
             // 
-            LeafRight.Location = new Point(722, 209);
+            LeafRight.Location = new Point(701, 425);
             LeafRight.Name = "LeafRight";
-            LeafRight.Size = new Size(75, 62);
+            LeafRight.Size = new Size(175, 62);
             LeafRight.TabIndex = 4;
             LeafRight.Text = ">";
             LeafRight.UseVisualStyleBackColor = true;
@@ -321,18 +321,107 @@ namespace rule34Winforms
             // 
             // numericUpDown1
             // 
-            numericUpDown1.Location = new Point(21, 41);
+            numericUpDown1.Location = new Point(533, 425);
             numericUpDown1.Name = "numericUpDown1";
-            numericUpDown1.Size = new Size(75, 23);
+            numericUpDown1.Size = new Size(162, 23);
             numericUpDown1.TabIndex = 5;
             numericUpDown1.Visible = false;
             numericUpDown1.ValueChanged += numericUpDown1_ValueChanged;
+            // 
+            // button1
+            // 
+            button1.Location = new Point(1180, 464);
+            button1.Name = "button1";
+            button1.Size = new Size(100, 23);
+            button1.TabIndex = 6;
+            button1.Text = "Debug";
+            button1.UseVisualStyleBackColor = true;
+            button1.Visible = false;
+            button1.Click += button1_Click;
+            // 
+            // label1
+            // 
+            label1.AutoSize = true;
+            label1.Location = new Point(533, 463);
+            label1.Name = "label1";
+            label1.Size = new Size(0, 15);
+            label1.TabIndex = 7;
+            label1.Visible = false;
+            // 
+            // groupBox1
+            // 
+            groupBox1.Controls.Add(this.label7);
+            groupBox1.Controls.Add(this.label6);
+            groupBox1.Controls.Add(this.label5);
+            groupBox1.Controls.Add(this.created_at);
+            groupBox1.Controls.Add(this.tags);
+            groupBox1.Controls.Add(this.score);
+            groupBox1.Location = new Point(21, 41);
+            groupBox1.Name = "groupBox1";
+            groupBox1.Size = new Size(325, 446);
+            groupBox1.TabIndex = 8;
+            groupBox1.TabStop = false;
+            groupBox1.Text = "Информации о картинке";
+            groupBox1.Visible = false;
+            // 
+            // score
+            // 
+            this.score.AutoSize = true;
+            this.score.Location = new Point(6, 19);
+            this.score.Name = "score";
+            this.score.Size = new Size(56, 15);
+            this.score.TabIndex = 0;
+            this.score.Text = "Отметка:";
+            // 
+            // tags
+            // 
+            this.tags.AutoSize = true;
+            this.tags.Location = new Point(6, 85);
+            this.tags.Name = "tags";
+            this.tags.Size = new Size(34, 15);
+            this.tags.TabIndex = 1;
+            this.tags.Text = "Тэги:";
+            // 
+            // created_at
+            // 
+            this.created_at.AutoSize = true;
+            this.created_at.Location = new Point(6, 52);
+            this.created_at.Name = "created_at";
+            this.created_at.Size = new Size(55, 15);
+            this.created_at.TabIndex = 2;
+            this.created_at.Text = "Создана:";
+            // 
+            // label5
+            // 
+            this.label5.AutoSize = true;
+            this.label5.Location = new Point(68, 19);
+            this.label5.Name = "label5";
+            this.label5.Size = new Size(0, 15);
+            this.label5.TabIndex = 3;
+            // 
+            // label6
+            // 
+            this.label6.AutoSize = true;
+            this.label6.Location = new Point(68, 52);
+            this.label6.Name = "label6";
+            this.label6.Size = new Size(0, 15);
+            this.label6.TabIndex = 4;
+            // 
+            // label7
+            // 
+            this.label7.AutoSize = true;
+            this.label7.Location = new Point(68, 85);
+            this.label7.Name = "label7";
+            this.label7.Size = new Size(0, 15);
+            this.label7.TabIndex = 5;
             // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1292, 502);
+            Controls.Add(groupBox1);
+            Controls.Add(label1);
             Controls.Add(numericUpDown1);
             Controls.Add(LeafRight);
             Controls.Add(LeafLeft);
@@ -344,6 +433,8 @@ namespace rule34Winforms
             Text = "Form1";
             ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
             ((System.ComponentModel.ISupportInitialize)numericUpDown1).EndInit();
+            groupBox1.ResumeLayout(false);
+            groupBox1.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }

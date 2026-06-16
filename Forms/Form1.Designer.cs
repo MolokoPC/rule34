@@ -31,5 +31,13 @@
         #endregion
 
         private NumericUpDown numericUpDown1;
+        private Label label1;
+        private GroupBox groupBox1;
+        private Label label7;
+        private Label label6;
+        private Label label5;
+        private Label created_at;
+        private Label tags;
+        private Label score;
     }
 }
