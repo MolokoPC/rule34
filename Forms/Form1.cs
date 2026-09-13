@@ -1,7 +1,10 @@
-using System.IO;
-using System.Xml.Serialization;
-using System.Windows.Forms;
 using rule34Winforms.Models;
+using System.IO;
+using System.Reflection;
+using System.Resources;
+using System.Windows.Forms;
+using System.Xml.Serialization;
+using LibVLCSharp.Shared;
 
 
 // в будущем переписать на json 
@@ -9,9 +12,9 @@ namespace rule34Winforms
 {
     public partial class Form1 : Form
     {
+
         private TextBox SearchQ;
         private Button SearchBut;
-        private Button button1;
         private PictureBox pictureBox1;
         private Button LeafLeft;
         private Button LeafRight;
@@ -31,22 +34,69 @@ namespace rule34Winforms
         private int Getlimit = 1000;
         private int limit = 999;
 
+
+        // для видео
+        private LibVLC _libVLC;
+        private MediaPlayer _mediaPlayer;
+        private string[] extensions = { ".mp4", ".gif" };
+        private bool _isLooping = false;
+
         public Form1()
         {
             try
             {
                 InitializeComponent();
+                FileInfo file = new FileInfo(@".env");
+                try
+                {
+                    using (FileStream fs = new FileStream(file.FullName, FileMode.CreateNew))
+                    {
+                        using (StreamWriter writer = new StreamWriter(fs))
+                        {
+                            writer.WriteLine("API_KEY=");
+                            writer.Write("USER_ID=");
+                        }
+                    }
+                }
+                catch
+                {
+                }
 
                 string? api_key = Environment.GetEnvironmentVariable("API_KEY");
                 string? user_id = Environment.GetEnvironmentVariable("USER_ID");
 
-                // Проверим, прочитались ли переменные
                 if (string.IsNullOrEmpty(api_key) || string.IsNullOrEmpty(user_id))
                 {
-                    MessageBox.Show("Внимание: API_KEY или USER_ID не найдены в .env или переменных среды!", "Ошибка конфигурации");
+                    MessageBox.Show($"Внимание: API_KEY или USER_ID не найдены в .env или переменных среды!", "Ошибка конфигурации");
                 }
 
                 rule34Url = $"https://api.rule34.xxx/index.php?&api_key={api_key}&user_id={user_id}&page=dapi&s=post&q=index";
+
+                // для видео 
+                Core.Initialize();
+                string[] options = new string[]
+                {
+                    "--quiet",
+                    "--swscale-mode=2",
+                    "--avcodec-hw=d3d11va"
+                };
+
+                _libVLC = new LibVLC(options);
+                _mediaPlayer = new MediaPlayer(_libVLC);
+
+                _mediaPlayer.EndReached += (sender, e) =>
+                {
+                    if (_isLooping)
+                    {
+                        // Выполняем перезапуск асинхронно, с небольшим отступом от потока событий VLC
+                        Task.Run(async () =>
+                        {
+                            //await Task.Delay(100); // Даем VLC завершить внутреннюю сессию
+                            _mediaPlayer.Stop();
+                            _mediaPlayer.Play();   // Перезапускаем текущее media заново
+                        });
+                    }
+                };
             }
             catch (Exception ex)
             {
@@ -77,6 +127,7 @@ namespace rule34Winforms
             try
             {
                 // Скачиваем XML по ссылке + теги
+                // https://api.rule34.xxx/index.php?&api_key=fb58e3189dba7c457ad21103aeea05eff3fa1de8394cbab24a97eb14f98b3939aed2231bcee0ca06a0ace545c4c99d2d6ed2891b737e4bcae44c69d02a2aa8f2&user_id=6383613&page=dapi&s=post&q=index&tags=video&limit=20&pid=1
                 string xmlContent = await client.GetStringAsync(rule34Url + $"&tags={currentTags}&limit={Getlimit}&pid={currentPage}");
 
                 //MessageBox.Show(xmlContent.Substring(0, Math.Min(xmlContent.Length, 2000)));
@@ -88,7 +139,7 @@ namespace rule34Winforms
             }
             catch (Exception ex)
             {
-                // Если нет интернета или упал сайт, выведется это окно
+                // Если нет интернета или упал сайт выведется это окно
                 MessageBox.Show("Не удалось загрузить посты: " + ex.Message);
                 return null;
             }
@@ -133,6 +184,62 @@ namespace rule34Winforms
             PictureInfo.Visible = true;
         }
 
+        private async Task ShowVideo(string videoUrl)
+        {
+            try
+            {
+                _isLooping = true;
+                if (pictureBox1.Image != null)
+                {
+                    pictureBox1.Image.Dispose();
+                    pictureBox1.Image = null;
+                }
+
+                // Останавливаем предыдущий поток перед загрузкой нового
+                if (_mediaPlayer.IsPlaying)
+                {
+                    _mediaPlayer.Stop();
+                }
+
+                _mediaPlayer.Hwnd = pictureBox1.Handle;
+
+                // Опции буферизации для мгновенного старта
+                using (var media = new Media(_libVLC, new Uri(videoUrl)))
+                {
+                    media.AddOption(":http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+                    media.AddOption(":http-referrer=https://rule34.xxx/");
+                    media.AddOption(":network-caching=300");
+                    _mediaPlayer.Play(media);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Ошибка при обновлении видео: {ex.Message}\n{videoUrl}");
+            }
+        }
+        private async Task ShowPhoto(string photoUrl)
+        {
+            try
+            {
+                _isLooping = false;
+                if (_mediaPlayer != null)
+                {
+                    if (_mediaPlayer.IsPlaying)
+                    {
+                        _mediaPlayer.Stop();
+                    }
+                    _mediaPlayer.Hwnd = IntPtr.Zero; // Отключаем рендер плеера с PictureBox
+                }
+
+                // 2. Используем ваш привычный метод асинхронной загрузки картинки
+                pictureBox1.LoadAsync(photoUrl);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Ошибка при обновлении картинки: {ex.Message}\n{photoUrl}");
+            }
+        }
+
         private async Task Update()
         {
             try
@@ -149,7 +256,8 @@ namespace rule34Winforms
                 {
                     //Console.WriteLine($"Условие: currentPage == 0 && page == 0 (первая страница)");
                     SelectPost = posts.post[selectPostId];
-                }else if (currentPage != 0 && page == 0)
+                }
+                else if (currentPage != 0 && page == 0)
                 {
                     currentPage = 0;
                     posts = await ParsePosts();
@@ -170,7 +278,21 @@ namespace rule34Winforms
 
                 //Console.WriteLine($"SelectPost.id={SelectPost?.id}, SelectPost.sample_url={SelectPost?.sample_url}");
                 label1.Text = $"{selectPostId}/{posts.count}";
-                pictureBox1.LoadAsync(SelectPost.sample_url);
+                pictureBox1.Image = Res.Resources.Loading;
+
+                string url = SelectPost.sample_url;
+                Uri uri = new Uri(url);
+                string extension = Path.GetExtension(uri.AbsolutePath);
+
+                if (extensions.Contains(extension))
+                {
+                    await ShowVideo(url);
+                }
+                else
+                {
+                    await ShowPhoto(url);
+                }
+
 
                 ScoreValue.Text = SelectPost.score.ToString();
                 created_atValue.Text = SelectPost.created_at;
@@ -178,7 +300,7 @@ namespace rule34Winforms
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Ошибка при обновлении картинки: {ex.Message}");
+                MessageBox.Show($"Ошибка при обновлении: {ex.Message}");
             }
         }
 
@@ -250,197 +372,6 @@ namespace rule34Winforms
             {
                 MessageBox.Show($"Ошибка: {ex.Message}");
             }
-        }
-
-        private void InitializeComponent()
-        {
-            SearchQ = new TextBox();
-            SearchBut = new Button();
-            pictureBox1 = new PictureBox();
-            LeafLeft = new Button();
-            LeafRight = new Button();
-            numericUpDown1 = new NumericUpDown();
-            button1 = new Button();
-            label1 = new Label();
-            PictureInfo = new GroupBox();
-            TagsValue = new Label();
-            created_atValue = new Label();
-            ScoreValue = new Label();
-            created_at = new Label();
-            tags = new Label();
-            score = new Label();
-            ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)numericUpDown1).BeginInit();
-            PictureInfo.SuspendLayout();
-            SuspendLayout();
-            // 
-            // SearchQ
-            // 
-            SearchQ.Location = new Point(21, 12);
-            SearchQ.Name = "SearchQ";
-            SearchQ.PlaceholderText = "Введите тэги через пробел";
-            SearchQ.Size = new Size(325, 23);
-            SearchQ.TabIndex = 0;
-            // 
-            // SearchBut
-            // 
-            SearchBut.Location = new Point(352, 12);
-            SearchBut.Name = "SearchBut";
-            SearchBut.Size = new Size(524, 23);
-            SearchBut.TabIndex = 1;
-            SearchBut.Text = "Поиск";
-            SearchBut.UseVisualStyleBackColor = true;
-            SearchBut.Click += SearchBut_Click;
-            // 
-            // pictureBox1
-            // 
-            pictureBox1.Location = new Point(352, 41);
-            pictureBox1.Name = "pictureBox1";
-            pictureBox1.Size = new Size(524, 378);
-            pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
-            pictureBox1.TabIndex = 2;
-            pictureBox1.TabStop = false;
-            pictureBox1.Visible = false;
-            // 
-            // LeafLeft
-            // 
-            LeafLeft.Location = new Point(352, 425);
-            LeafLeft.Name = "LeafLeft";
-            LeafLeft.Size = new Size(175, 62);
-            LeafLeft.TabIndex = 3;
-            LeafLeft.Text = "<";
-            LeafLeft.UseVisualStyleBackColor = true;
-            LeafLeft.Visible = false;
-            LeafLeft.Click += LeafLeft_Click;
-            // 
-            // LeafRight
-            // 
-            LeafRight.Location = new Point(701, 425);
-            LeafRight.Name = "LeafRight";
-            LeafRight.Size = new Size(175, 62);
-            LeafRight.TabIndex = 4;
-            LeafRight.Text = ">";
-            LeafRight.UseVisualStyleBackColor = true;
-            LeafRight.Visible = false;
-            LeafRight.Click += LeafRight_Click;
-            // 
-            // numericUpDown1
-            // 
-            numericUpDown1.Location = new Point(533, 425);
-            numericUpDown1.Name = "numericUpDown1";
-            numericUpDown1.Size = new Size(162, 23);
-            numericUpDown1.TabIndex = 5;
-            numericUpDown1.Visible = false;
-            numericUpDown1.ValueChanged += numericUpDown1_ValueChanged;
-            // 
-            // button1
-            // 
-            button1.Location = new Point(559, 463);
-            button1.Name = "button1";
-            button1.Size = new Size(100, 23);
-            button1.TabIndex = 6;
-            button1.Text = "Debug";
-            button1.UseVisualStyleBackColor = true;
-            button1.Visible = false;
-            button1.Click += button1_Click;
-            // 
-            // label1
-            // 
-            label1.AutoSize = true;
-            label1.Location = new Point(533, 463);
-            label1.Name = "label1";
-            label1.Size = new Size(0, 15);
-            label1.TabIndex = 7;
-            label1.Visible = false;
-            // 
-            // PictureInfo
-            // 
-            PictureInfo.Controls.Add(TagsValue);
-            PictureInfo.Controls.Add(created_atValue);
-            PictureInfo.Controls.Add(ScoreValue);
-            PictureInfo.Controls.Add(created_at);
-            PictureInfo.Controls.Add(tags);
-            PictureInfo.Controls.Add(score);
-            PictureInfo.Location = new Point(21, 41);
-            PictureInfo.Name = "PictureInfo";
-            PictureInfo.Size = new Size(325, 446);
-            PictureInfo.TabIndex = 8;
-            PictureInfo.TabStop = false;
-            PictureInfo.Text = "Информации о картинке";
-            PictureInfo.Visible = false;
-            // 
-            // TagsValue
-            // 
-            TagsValue.Location = new Point(68, 85);
-            TagsValue.Name = "TagsValue";
-            TagsValue.Size = new Size(251, 352);
-            TagsValue.TabIndex = 5;
-            // 
-            // created_atValue
-            // 
-            created_atValue.AutoSize = true;
-            created_atValue.Location = new Point(68, 52);
-            created_atValue.Name = "created_atValue";
-            created_atValue.Size = new Size(0, 15);
-            created_atValue.TabIndex = 4;
-            // 
-            // ScoreValue
-            // 
-            ScoreValue.AutoSize = true;
-            ScoreValue.Location = new Point(68, 19);
-            ScoreValue.Name = "ScoreValue";
-            ScoreValue.Size = new Size(0, 15);
-            ScoreValue.TabIndex = 3;
-            // 
-            // created_at
-            // 
-            created_at.AutoSize = true;
-            created_at.Location = new Point(6, 52);
-            created_at.Name = "created_at";
-            created_at.Size = new Size(55, 15);
-            created_at.TabIndex = 2;
-            created_at.Text = "Создана:";
-            // 
-            // tags
-            // 
-            tags.AutoSize = true;
-            tags.Location = new Point(6, 85);
-            tags.Name = "tags";
-            tags.Size = new Size(34, 15);
-            tags.TabIndex = 1;
-            tags.Text = "Тэги:";
-            // 
-            // score
-            // 
-            score.AutoSize = true;
-            score.Location = new Point(6, 19);
-            score.Name = "score";
-            score.Size = new Size(56, 15);
-            score.TabIndex = 0;
-            score.Text = "Отметка:";
-            // 
-            // Form1
-            // 
-            AutoScaleDimensions = new SizeF(7F, 15F);
-            AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(895, 502);
-            Controls.Add(PictureInfo);
-            Controls.Add(label1);
-            Controls.Add(numericUpDown1);
-            Controls.Add(LeafRight);
-            Controls.Add(LeafLeft);
-            Controls.Add(pictureBox1);
-            Controls.Add(SearchBut);
-            Controls.Add(button1);
-            Controls.Add(SearchQ);
-            Name = "Form1";
-            Text = "Form1";
-            ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
-            ((System.ComponentModel.ISupportInitialize)numericUpDown1).EndInit();
-            PictureInfo.ResumeLayout(false);
-            PictureInfo.PerformLayout();
-            ResumeLayout(false);
-            PerformLayout();
         }
     }
 }
